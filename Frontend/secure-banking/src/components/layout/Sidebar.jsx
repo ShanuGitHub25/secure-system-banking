@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import "../../styles/sidebar.css";
+//import "../../styles/sidebar.css";
 
 const Sidebar = () => {
 

@@ -6,13 +6,46 @@ const Transaction = require("../models/Transaction");
 // =====================================
 const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find()
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const keyword = req.query.search
+      ? {
+          $or: [
+            {
+              name: {
+                $regex: req.query.search,
+                $options: "i",
+              },
+            },
+            {
+              email: {
+                $regex: req.query.search,
+                $options: "i",
+              },
+            },
+            {
+              accountNumber: {
+                $regex: req.query.search,
+                $options: "i",
+              },
+            },
+          ],
+        }
+      : {};
+
+    const totalUsers = await User.countDocuments(keyword);
+
+    const users = await User.find(keyword)
       .select("-password")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
-      count: users.length,
+      currentPage: page,
+      totalPages: Math.ceil(totalUsers / limit),
+      totalUsers,
       users,
     });
   } catch (error) {
@@ -63,19 +96,34 @@ const freezeUser = async (req, res) => {
       });
     }
 
+    if (req.user._id.equals(user._id)) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot freeze your own account.",
+      });
+    }
+
     if (user.role === "admin") {
       return res.status(403).json({
         success: false,
-        message: "Admin account cannot be frozen",
+        message: "Admin account cannot be frozen.",
+      });
+    }
+
+    if (user.isFrozen) {
+      return res.status(400).json({
+        success: false,
+        message: "User account is already frozen.",
       });
     }
 
     user.isFrozen = true;
+
     await user.save();
 
     res.status(200).json({
       success: true,
-      message: "User account frozen successfully",
+      message: "User account frozen successfully.",
       user: user.toSafeObject(),
     });
   } catch (error) {
@@ -100,13 +148,20 @@ const unfreezeUser = async (req, res) => {
       });
     }
 
+    if (!user.isFrozen) {
+      return res.status(400).json({
+        success: false,
+        message: "User account is already active.",
+      });
+    }
+
     user.isFrozen = false;
 
     await user.save();
 
     res.status(200).json({
       success: true,
-      message: "User account unfrozen successfully",
+      message: "User account unfrozen successfully.",
       user: user.toSafeObject(),
     });
   } catch (error) {
@@ -122,14 +177,34 @@ const unfreezeUser = async (req, res) => {
 // =====================================
 const getAllTransactions = async (req, res) => {
   try {
-    const transactions = await Transaction.find()
-      .populate("sender", "name email")
-      .populate("receiver", "name email")
-      .sort({ createdAt: -1 });
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+
+    const filter = {};
+
+    if (req.query.type) {
+      filter.transactionType = req.query.type;
+    }
+
+    if (req.query.status) {
+      filter.status = req.query.status;
+    }
+
+    const totalTransactions =
+      await Transaction.countDocuments(filter);
+
+    const transactions = await Transaction.find(filter)
+      .populate("sender", "name email accountNumber")
+      .populate("receiver", "name email accountNumber")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
-      count: transactions.length,
+      currentPage: page,
+      totalPages: Math.ceil(totalTransactions / limit),
+      totalTransactions,
       transactions,
     });
   } catch (error) {

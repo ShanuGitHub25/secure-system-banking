@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 // Authentication
 import Login from "../pages/auth/Login";
@@ -25,8 +25,7 @@ import ProtectedRoute from "../components/common/ProtectedRoute";
 
 const AppRoutes = () => {
   return (
-    <BrowserRouter>
-      <Routes>
+    <Routes>
 
         {/* Public Routes */}
         <Route path="/" element={<Navigate to="/login" />} />
@@ -83,8 +82,7 @@ const AppRoutes = () => {
           />
         </Route>
 
-      </Routes>
-    </BrowserRouter>
+    </Routes>
   );
 };
 

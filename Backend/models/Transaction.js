@@ -1,46 +1,89 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 /**
- * Transaction Schema
- * Records every deposit, withdrawal, and transfer made in the system.
- * For deposits, only `receiver` is set.
- * For withdrawals, only `sender` is set.
- * For transfers, both `sender` and `receiver` are set.
+ * Generate Transaction Reference Number
+ * Example: TXN-20260707-839274
  */
+const crypto = require("crypto");
+
+const generateReference = () => {
+    return `TXN-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+};
+
 const transactionSchema = new mongoose.Schema(
   {
+    referenceNumber: {
+      type: String,
+      unique: true,
+      default: generateReference,
+      index: true,
+    },
+
     sender: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       default: null,
     },
+
     receiver: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       default: null,
     },
+
+    senderAccount: {
+      type: String,
+      default: null,
+    },
+
+    receiverAccount: {
+      type: String,
+      default: null,
+    },
+
     amount: {
       type: Number,
-      required: [true, 'Transaction amount is required'],
-      min: [0.01, 'Transaction amount must be greater than zero'],
+      required: true,
+      min: [1, "Amount must be greater than zero"],
     },
+
     transactionType: {
       type: String,
-      enum: ['deposit', 'withdraw', 'transfer'],
-      required: [true, 'Transaction type is required'],
+      enum: ["deposit", "withdraw", "transfer"],
+      required: true,
     },
+
     status: {
       type: String,
-      enum: ['success', 'failed', 'pending'],
-      default: 'success',
+      enum: ["pending", "success", "failed", "reversed"],
+      default: "pending",
+    },
+
+    description: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    ipAddress: {
+      type: String,
+      default: "",
+    },
+
+    device: {
+      type: String,
+      default: "",
     },
   },
   {
-    timestamps: { createdAt: true, updatedAt: false },
+    timestamps: true,
   }
 );
 
+// Indexes
 transactionSchema.index({ sender: 1, createdAt: -1 });
 transactionSchema.index({ receiver: 1, createdAt: -1 });
+transactionSchema.index({ transactionType: 1 });
+transactionSchema.index({ status: 1 });
 
-module.exports = mongoose.model('Transaction', transactionSchema);
+module.exports = mongoose.model("Transaction", transactionSchema);

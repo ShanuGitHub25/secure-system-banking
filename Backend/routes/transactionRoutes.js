@@ -124,7 +124,11 @@ router.post(
   '/transfer',
   protect,
   [
-    body('receiverEmail').isEmail().withMessage('A valid receiver email is required.').normalizeEmail(),
+    body("accountNumber")
+  .notEmpty()
+  .withMessage("Receiver account number is required.")
+  .isLength({ min: 12, max: 12 })
+  .withMessage("Account number must be 12 digits."),
     body('amount').isFloat({ gt: 0 }).withMessage('Transfer amount must be a positive number.'),
   ],
   validate,

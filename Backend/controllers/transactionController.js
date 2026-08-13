@@ -1,198 +1,357 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const Transaction = require("../models/Transaction");
 
-// ==========================
-// Deposit
-// ==========================
+/**
+ * ===========================================
+ * Deposit Money
+ * ===========================================
+ */
 const deposit = async (req, res) => {
+  let session;
+  
   try {
-    const { amount } = req.body;
+    const amount = Number(req.body.amount);
+
+    if (!amount || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid deposit amount.",
+      });
+    }
 
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "User not found",
+        message: "User not found.",
       });
     }
 
     if (user.isFrozen) {
       return res.status(403).json({
         success: false,
-        message: "Account is frozen",
+        message: "Your account is frozen.",
       });
     }
 
-    user.balance += Number(amount);
-    await user.save();
+    // Try to use transactions if available (requires MongoDB replica set)
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionError) {
+      // Fallback to non-transactional operation for development
+      session = null;
+    }
 
-    const transaction = await Transaction.create({
+    // Update user balance
+    user.balance += amount;
+    await user.save(session ? { session } : {});
+
+    // Create transaction record
+    const transactionData = {
       receiver: user._id,
+      receiverAccount: user.accountNumber,
       amount,
       transactionType: "deposit",
       status: "success",
-    });
+      description: req.body.description || "Cash Deposit",
+      ipAddress: req.ip,
+      device: req.headers["user-agent"],
+    };
 
-    res.status(201).json({
+    let transaction;
+    if (session) {
+      transaction = await Transaction.create([transactionData], { session });
+      await session.commitTransaction();
+      session.endSession();
+      transaction = transaction[0];
+    } else {
+      transaction = await Transaction.create(transactionData);
+    }
+
+    return res.status(201).json({
       success: true,
-      message: "Deposit successful",
+      message: "Deposit successful.",
       balance: user.balance,
       transaction,
     });
 
-  } catch (err) {
-    res.status(500).json({
+  } catch (error) {
+    if (session) {
+      try {
+        await session.abortTransaction();
+        session.endSession();
+      } catch (sessionError) {
+        // Session already closed or invalid
+      }
+    }
+
+    console.error("Deposit Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: err.message,
+      message: `Deposit failed: ${error.message}`,
     });
   }
 };
 
-// ==========================
-// Withdraw
-// ==========================
+/**
+ * ===========================================
+ * Withdraw Money
+ * ===========================================
+ */
 const withdraw = async (req, res) => {
+  let session;
+
   try {
-    const { amount } = req.body;
+    const amount = Number(req.body.amount);
+
+    if (!amount || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid withdrawal amount.",
+      });
+    }
 
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "User not found",
+        message: "User not found.",
       });
     }
 
     if (user.isFrozen) {
       return res.status(403).json({
         success: false,
-        message: "Account is frozen",
+        message: "Your account is frozen.",
       });
     }
 
     if (user.balance < amount) {
       return res.status(400).json({
         success: false,
-        message: "Insufficient balance",
+        message: "Insufficient balance.",
       });
     }
 
-    user.balance -= Number(amount);
-    await user.save();
+    // Try to use transactions if available (requires MongoDB replica set)
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionError) {
+      // Fallback to non-transactional operation for development
+      session = null;
+    }
 
-    const transaction = await Transaction.create({
+    // Update user balance
+    user.balance -= amount;
+    await user.save(session ? { session } : {});
+
+    // Create transaction record
+    const transactionData = {
       sender: user._id,
+      senderAccount: user.accountNumber,
       amount,
       transactionType: "withdraw",
       status: "success",
-    });
+      description: req.body.description || "Cash Withdrawal",
+      ipAddress: req.ip,
+      device: req.headers["user-agent"],
+    };
 
-    res.status(201).json({
+    let transaction;
+    if (session) {
+      transaction = await Transaction.create([transactionData], { session });
+      await session.commitTransaction();
+      session.endSession();
+      transaction = transaction[0];
+    } else {
+      transaction = await Transaction.create(transactionData);
+    }
+
+    return res.status(201).json({
       success: true,
-      message: "Withdrawal successful",
+      message: "Withdrawal successful.",
       balance: user.balance,
       transaction,
     });
 
-  } catch (err) {
-    res.status(500).json({
+  } catch (error) {
+    if (session) {
+      try {
+        await session.abortTransaction();
+        session.endSession();
+      } catch (sessionError) {
+        // Session already closed or invalid
+      }
+    }
+
+    console.error("Withdrawal Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: err.message,
+      message: `Withdrawal failed: ${error.message}`,
     });
   }
 };
-
-// ==========================
-// Transfer
-// ==========================
+/**
+ * ===========================================
+ * Transfer Money
+ * ===========================================
+ */
 const transfer = async (req, res) => {
-  try {
-    const { receiverEmail, amount } = req.body;
+  let session;
 
+  try {
+    const amount = Number(req.body.amount);
+    const { accountNumber, description } = req.body;
+
+    // Validate input
+    if (!accountNumber || !amount || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Account number and valid amount are required.",
+      });
+    }
+
+    // Sender
     const sender = await User.findById(req.user._id);
 
     if (!sender) {
       return res.status(404).json({
         success: false,
-        message: "Sender not found",
+        message: "Sender account not found.",
       });
     }
 
     if (sender.isFrozen) {
       return res.status(403).json({
         success: false,
-        message: "Sender account is frozen",
+        message: "Your account has been frozen.",
       });
     }
 
-    const receiver = await User.findOne({
-      email: receiverEmail.toLowerCase(),
-    });
+    // Receiver
+    const receiver = await User.findOne({ accountNumber });
 
     if (!receiver) {
       return res.status(404).json({
         success: false,
-        message: "Receiver not found",
+        message: "Receiver account not found.",
       });
     }
 
     if (receiver.isFrozen) {
       return res.status(403).json({
         success: false,
-        message: "Receiver account is frozen",
+        message: "Receiver account is frozen.",
       });
     }
 
+    // Prevent self-transfer
     if (sender._id.equals(receiver._id)) {
       return res.status(400).json({
         success: false,
-        message: "Cannot transfer money to yourself",
+        message: "You cannot transfer money to your own account.",
       });
     }
 
+    // Check balance
     if (sender.balance < amount) {
       return res.status(400).json({
         success: false,
-        message: "Insufficient balance",
+        message: "Insufficient balance.",
       });
     }
 
-    sender.balance -= Number(amount);
-    receiver.balance += Number(amount);
+    // Check daily transfer limit
+    if (amount > sender.dailyTransferLimit) {
+      return res.status(400).json({
+        success: false,
+        message: `Maximum transfer limit is ₹${sender.dailyTransferLimit}.`,
+      });
+    }
 
-    await sender.save();
-    await receiver.save();
+    // Try to use transactions if available (requires MongoDB replica set)
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionError) {
+      // Fallback to non-transactional operation for development
+      session = null;
+    }
 
-    const transaction = await Transaction.create({
+    // Transfer money
+    sender.balance -= amount;
+    receiver.balance += amount;
+
+    await sender.save(session ? { session } : {});
+    await receiver.save(session ? { session } : {});
+
+    // Create transaction
+    const transactionData = {
       sender: sender._id,
       receiver: receiver._id,
+      senderAccount: sender.accountNumber,
+      receiverAccount: receiver.accountNumber,
       amount,
       transactionType: "transfer",
       status: "success",
-    });
+      description: description || `Transfer to ${receiver.name}`,
+      ipAddress: req.ip,
+      device: req.headers["user-agent"],
+    };
 
-    res.status(201).json({
+    let transaction;
+    if (session) {
+      transaction = await Transaction.create([transactionData], { session });
+      await session.commitTransaction();
+      session.endSession();
+      transaction = transaction[0];
+    } else {
+      transaction = await Transaction.create(transactionData);
+    }
+
+    return res.status(201).json({
       success: true,
-      message: "Transfer successful",
+      message: "Money transferred successfully.",
       senderBalance: sender.balance,
+      receiver: {
+        name: receiver.name,
+        accountNumber: receiver.accountNumber,
+      },
       transaction,
     });
 
-  } catch (err) {
-    res.status(500).json({
+  } catch (error) {
+    if (session) {
+      try {
+        await session.abortTransaction();
+        session.endSession();
+      } catch (sessionError) {
+        // Session already closed or invalid
+      }
+    }
+
+    console.error("Transfer Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: err.message,
+      message: `Transfer failed: ${error.message}`,
     });
   }
 };
-
-// ==========================
+// ==========================================
 // Transaction History
-// ==========================
+// ==========================================
 const getHistory = async (req, res) => {
   try {
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
 
     const history = await Transaction.find({
       $or: [
@@ -200,20 +359,33 @@ const getHistory = async (req, res) => {
         { receiver: req.user._id },
       ],
     })
-      .populate("sender", "name email")
-      .populate("receiver", "name email")
-      .sort({ createdAt: -1 });
+      .populate("sender", "name email accountNumber")
+      .populate("receiver", "name email accountNumber")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
-    res.json({
+    const total = await Transaction.countDocuments({
+      $or: [
+        { sender: req.user._id },
+        { receiver: req.user._id },
+      ],
+    });
+
+    return res.status(200).json({
       success: true,
-      count: history.length,
+      currentPage: page,
+      totalPages: Math.ceil(total / limit),
+      totalTransactions: total,
       transactions: history,
     });
 
-  } catch (err) {
-    res.status(500).json({
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
       success: false,
-      message: err.message,
+      message: "Failed to fetch transaction history.",
     });
   }
 };

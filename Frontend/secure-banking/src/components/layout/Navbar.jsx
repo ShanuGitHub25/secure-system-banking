@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { clearStorage } from "../../utils/storage";
 
-import "../../styles/navbar.css";
+//import "../../styles/navbar.css";
 
 const Navbar = () => {
 
