@@ -1,16 +1,15 @@
 import { useNavigate } from "react-router-dom";
-import { clearStorage } from "../../utils/storage";
+import useAuth from "../../hooks/useAuth";
 
 //import "../../styles/navbar.css";
 
 const Navbar = () => {
 
   const navigate = useNavigate();
+  const { logout: logoutUser } = useAuth();
 
   const logout = () => {
-
-    clearStorage();
-
+    logoutUser();
     navigate("/login");
   };
 

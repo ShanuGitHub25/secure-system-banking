@@ -56,6 +56,7 @@ export const AuthProvider = ({ children }) => {
 
       return {
         success: true,
+        redirectTo: data.user?.role === "admin" ? "/admin/dashboard" : "/dashboard",
       };
     } catch (error) {
       toast.error(
@@ -83,6 +84,7 @@ export const AuthProvider = ({ children }) => {
 
       return {
         success: true,
+        redirectTo: "/dashboard",
       };
     } catch (error) {
       toast.error(

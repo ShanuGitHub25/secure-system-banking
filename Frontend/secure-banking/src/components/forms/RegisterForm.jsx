@@ -45,7 +45,7 @@ const RegisterForm = () => {
     });
 
     if (result.success) {
-      navigate("/dashboard");
+      navigate(result.redirectTo || "/dashboard");
     }
   };
 

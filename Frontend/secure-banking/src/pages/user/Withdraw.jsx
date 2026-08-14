@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import transactionService from "../../services/transactionService";
+import useAuth from "../../hooks/useAuth";
 
 const Withdraw = () => {
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
 
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,6 +41,7 @@ const Withdraw = () => {
         Number(amount)
       );
 
+      await refreshProfile();
       setSuccess(
         response.message || "Withdrawal successful."
       );

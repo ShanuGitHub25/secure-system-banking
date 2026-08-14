@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import transactionService from "../../services/transactionService";
+import useAuth from "../../hooks/useAuth";
 
 const Deposit = () => {
   const [amount, setAmount] = useState("");
@@ -9,6 +10,7 @@ const Deposit = () => {
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,6 +28,7 @@ const Deposit = () => {
 
       const res = await transactionService.deposit(Number(amount));
 
+      await refreshProfile();
       setMessage(res.message || "Deposit successful!");
 
       setAmount("");

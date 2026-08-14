@@ -5,7 +5,7 @@ import useAuth from "../../hooks/useAuth";
 
 const Transfer = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
 
   const [formData, setFormData] = useState({
     accountNumber: "",
@@ -60,6 +60,7 @@ const Transfer = () => {
         description: formData.description.trim() || undefined,
       });
 
+      await refreshProfile();
       setSuccess(
         response.message || "Transfer successful!"
       );
