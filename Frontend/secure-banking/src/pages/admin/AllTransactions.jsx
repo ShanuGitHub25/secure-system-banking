@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import adminService from "../../services/adminService";
+import "../../styles/admin.css";
 
 const AllTransactions = () => {
   const [transactions, setTransactions] = useState([]);
@@ -53,16 +54,16 @@ const AllTransactions = () => {
     }
   };
 
-  const getTransactionTypeColor = (type) => {
+  const getTransactionIcon = (type) => {
     switch (type) {
       case "deposit":
-        return "success";
+        return "💰";
       case "withdraw":
-        return "danger";
+        return "💸";
       case "transfer":
-        return "info";
+        return "🔄";
       default:
-        return "secondary";
+        return "📊";
     }
   };
 
@@ -83,272 +84,230 @@ const AllTransactions = () => {
 
   if (loading && transactions.length === 0) {
     return (
-      <div
-        className="d-flex justify-content-center align-items-center"
-        style={{ minHeight: "400px" }}
-      >
+      <div className="admin-loading">
+        <div className="spinner"></div>
         <p>Loading transactions...</p>
       </div>
     );
   }
 
   return (
-    <div className="container-fluid py-4">
-
-      <div className="card">
-
-        <div className="card-header bg-primary text-white">
-          <h5 className="mb-0">All Transactions</h5>
+    <div className="admin-users-container">
+      <div className="admin-users-header">
+        <h1>📊 Transaction Monitoring</h1>
+        <div style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
+          Total Transactions: <strong>{transactions.length}</strong>
         </div>
-
-        <div className="card-body">
-
-          {error && (
-            <div className="alert alert-danger">{error}</div>
-          )}
-
-          {/* Filters */}
-          <div className="row mb-3">
-            <div className="col-md-6">
-              <label className="form-label">
-                Filter by Type
-              </label>
-              <select
-                className="form-select"
-                value={filterType}
-                onChange={(e) =>
-                  setFilterType(e.target.value)
-                }
-              >
-                <option value="">All Types</option>
-                <option value="deposit">Deposit</option>
-                <option value="withdraw">
-                  Withdraw
-                </option>
-                <option value="transfer">Transfer</option>
-              </select>
-            </div>
-
-            <div className="col-md-6">
-              <label className="form-label">
-                Filter by Status
-              </label>
-              <select
-                className="form-select"
-                value={filterStatus}
-                onChange={(e) =>
-                  setFilterStatus(e.target.value)
-                }
-              >
-                <option value="">All Status</option>
-                <option value="success">Success</option>
-                <option value="pending">Pending</option>
-                <option value="failed">Failed</option>
-                <option value="reversed">Reversed</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Transactions Table */}
-          {transactions.length === 0 ? (
-            <p className="text-muted text-center py-4">
-              No transactions found.
-            </p>
-          ) : (
-            <>
-              <div className="table-responsive">
-                <table className="table table-hover table-sm">
-                  <thead className="table-light">
-                    <tr>
-                      <th>Reference</th>
-                      <th>Type</th>
-                      <th>Amount</th>
-                      <th>Sender</th>
-                      <th>Receiver</th>
-                      <th>Status</th>
-                      <th>Date & Time</th>
-                      <th>Description</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {transactions.map(
-                      (transaction) => (
-                        <tr key={transaction._id}>
-                          <td>
-                            <small
-                              className="text-muted"
-                            >
-                              {
-                                transaction.referenceNumber
-                              }
-                            </small>
-                          </td>
-                          <td>
-                            <span
-                              className={`badge bg-${getTransactionTypeColor(
-                                transaction.transactionType
-                              )}`}
-                            >
-                              {transaction.transactionType.toUpperCase()}
-                            </span>
-                          </td>
-                          <td>
-                            <strong>
-                              ₹{" "}
-                              {transaction.amount.toLocaleString()}
-                            </strong>
-                          </td>
-                          <td>
-                            <small>
-                              {transaction.sender?.name ||
-                                "System"}
-                              <br />
-                              <span className="text-muted">
-                                (
-                                {
-                                  transaction.sender
-                                    ?.accountNumber
-                                }
-                                )
-                              </span>
-                            </small>
-                          </td>
-                          <td>
-                            <small>
-                              {transaction.receiver
-                                ?.name || "System"}
-                              <br />
-                              <span className="text-muted">
-                                (
-                                {
-                                  transaction.receiver
-                                    ?.accountNumber
-                                }
-                                )
-                              </span>
-                            </small>
-                          </td>
-                          <td>
-                            <span
-                              className={`badge bg-${getStatusColor(
-                                transaction.status
-                              )}`}
-                            >
-                              {transaction.status.toUpperCase()}
-                            </span>
-                          </td>
-                          <td>
-                            <small>
-                              {new Date(
-                                transaction.createdAt
-                              ).toLocaleString()}
-                            </small>
-                          </td>
-                          <td>
-                            <small>
-                              {transaction.description ||
-                                "-"}
-                            </small>
-                          </td>
-                        </tr>
-                      )
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <nav
-                  aria-label="Page navigation"
-                  className="mt-4"
-                >
-                  <ul className="pagination justify-content-center">
-                    <li
-                      className={
-                        currentPage === 1
-                          ? "page-item disabled"
-                          : "page-item"
-                      }
-                    >
-                      <button
-                        className="page-link"
-                        onClick={() => {
-                          setCurrentPage(currentPage - 1);
-                          loadTransactions(
-                            currentPage - 1,
-                            filterType,
-                            filterStatus
-                          );
-                        }}
-                        disabled={currentPage === 1}
-                      >
-                        Previous
-                      </button>
-                    </li>
-
-                    {Array.from(
-                      { length: totalPages },
-                      (_, i) => (
-                        <li
-                          key={i + 1}
-                          className={
-                            currentPage === i + 1
-                              ? "page-item active"
-                              : "page-item"
-                          }
-                        >
-                          <button
-                            className="page-link"
-                            onClick={() => {
-                              setCurrentPage(i + 1);
-                              loadTransactions(
-                                i + 1,
-                                filterType,
-                                filterStatus
-                              );
-                            }}
-                          >
-                            {i + 1}
-                          </button>
-                        </li>
-                      )
-                    )}
-
-                    <li
-                      className={
-                        currentPage === totalPages
-                          ? "page-item disabled"
-                          : "page-item"
-                      }
-                    >
-                      <button
-                        className="page-link"
-                        onClick={() => {
-                          setCurrentPage(currentPage + 1);
-                          loadTransactions(
-                            currentPage + 1,
-                            filterType,
-                            filterStatus
-                          );
-                        }}
-                        disabled={
-                          currentPage === totalPages
-                        }
-                      >
-                        Next
-                      </button>
-                    </li>
-                  </ul>
-                </nav>
-              )}
-            </>
-          )}
-
-        </div>
-
       </div>
 
+      {error && (
+        <div className="validation-message error">
+          {error}
+        </div>
+      )}
+
+      <div className="admin-filters">
+        <select
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value)}
+        >
+          <option value="">All Types</option>
+          <option value="deposit">💰 Deposit</option>
+          <option value="withdraw">💸 Withdraw</option>
+          <option value="transfer">🔄 Transfer</option>
+        </select>
+
+        <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+        >
+          <option value="">All Status</option>
+          <option value="success">✅ Success</option>
+          <option value="pending">⏳ Pending</option>
+          <option value="failed">❌ Failed</option>
+          <option value="reversed">↩️ Reversed</option>
+        </select>
+      </div>
+
+      {transactions.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--text-secondary)" }}>
+          <p>No transactions found</p>
+        </div>
+      ) : (
+        <>
+          <div className="admin-table-wrapper">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Reference</th>
+                  <th>Sender</th>
+                  <th>Receiver</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Date & Time</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((transaction) => (
+                  <tr key={transaction._id}>
+                    <td>
+                      <span className="transaction-type-badge">
+                        {getTransactionIcon(transaction.transactionType)}{" "}
+                        {transaction.transactionType.charAt(0).toUpperCase() +
+                          transaction.transactionType.slice(1)}
+                      </span>
+                    </td>
+                    <td>
+                      <code style={{ fontSize: "11px" }}>
+                        {transaction.referenceNumber}
+                      </code>
+                    </td>
+                    <td>
+                      <small>
+                        {transaction.sender?.name || "System"}
+                        <br />
+                        <code style={{ fontSize: "10px", color: "var(--text-secondary)" }}>
+                          {transaction.sender?.accountNumber}
+                        </code>
+                      </small>
+                    </td>
+                    <td>
+                      <small>
+                        {transaction.receiver?.name || "System"}
+                        <br />
+                        <code style={{ fontSize: "10px", color: "var(--text-secondary)" }}>
+                          {transaction.receiver?.accountNumber}
+                        </code>
+                      </small>
+                    </td>
+                    <td>
+                      <strong>
+                        ₹ {transaction.amount.toLocaleString()}
+                      </strong>
+                    </td>
+                    <td>
+                      <span
+                        className={`admin-status-badge ${getStatusColor(
+                          transaction.status
+                        )}`}
+                      >
+                        {transaction.status.toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <small>
+                        {new Date(
+                          transaction.createdAt
+                        ).toLocaleDateString("en-IN", {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </small>
+                    </td>
+                    <td>
+                      <small style={{ color: "var(--text-secondary)" }}>
+                        {transaction.description || "—"}
+                      </small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: "8px",
+                marginTop: "24px",
+              }}
+            >
+              <button
+                onClick={() => {
+                  setCurrentPage(currentPage - 1);
+                  loadTransactions(
+                    currentPage - 1,
+                    filterType,
+                    filterStatus
+                  );
+                }}
+                disabled={currentPage === 1}
+                style={{
+                  padding: "8px 12px",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "4px",
+                  backgroundColor: currentPage === 1 ? "var(--bg-light)" : "white",
+                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                  opacity: currentPage === 1 ? 0.5 : 1,
+                }}
+              >
+                ← Previous
+              </button>
+              <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => {
+                      setCurrentPage(i + 1);
+                      loadTransactions(
+                        i + 1,
+                        filterType,
+                        filterStatus
+                      );
+                    }}
+                    style={{
+                      padding: "6px 12px",
+                      border: "1px solid var(--border-color)",
+                      borderRadius: "4px",
+                      backgroundColor:
+                        currentPage === i + 1
+                          ? "var(--primary-main)"
+                          : "white",
+                      color:
+                        currentPage === i + 1
+                          ? "white"
+                          : "var(--text-primary)",
+                      cursor: "pointer",
+                      fontWeight:
+                        currentPage === i + 1 ? "600" : "400",
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => {
+                  setCurrentPage(currentPage + 1);
+                  loadTransactions(
+                    currentPage + 1,
+                    filterType,
+                    filterStatus
+                  );
+                }}
+                disabled={currentPage === totalPages}
+                style={{
+                  padding: "8px 12px",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "4px",
+                  backgroundColor: currentPage === totalPages ? "var(--bg-light)" : "white",
+                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  opacity: currentPage === totalPages ? 0.5 : 1,
+                }}
+              >
+                Next →
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };

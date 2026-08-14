@@ -11,22 +11,21 @@ const DashboardStats = ({ transactions = [] }) => {
     (t) => t.transactionType === "transfer"
   ).length;
 
+  const stats = [
+    { label: "Deposits", value: deposits, icon: "💰" },
+    { label: "Withdrawals", value: withdrawals, icon: "💸" },
+    { label: "Transfers", value: transfers, icon: "🔄" },
+  ];
+
   return (
     <div className="stats-grid">
-      <div className="stat-card">
-        <h3>Deposits</h3>
-        <h2>{deposits}</h2>
-      </div>
-
-      <div className="stat-card">
-        <h3>Withdrawals</h3>
-        <h2>{withdrawals}</h2>
-      </div>
-
-      <div className="stat-card">
-        <h3>Transfers</h3>
-        <h2>{transfers}</h2>
-      </div>
+      {stats.map((stat, idx) => (
+        <div key={idx} className="stat-card">
+          <div className="stat-icon">{stat.icon}</div>
+          <p className="stat-label">{stat.label}</p>
+          <p className="stat-value">{stat.value}</p>
+        </div>
+      ))}
     </div>
   );
 };

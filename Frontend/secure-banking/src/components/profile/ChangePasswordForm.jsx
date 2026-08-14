@@ -10,6 +10,12 @@ const ChangePasswordForm = ({ onChangePassword }) => {
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
 
   const validateForm = () => {
     const newErrors = {};
@@ -66,10 +72,12 @@ const ChangePasswordForm = ({ onChangePassword }) => {
         [name]: undefined,
       });
     }
+    if (success) setSuccess("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSuccess("");
 
     const newErrors = validateForm();
     if (Object.keys(newErrors).length > 0) {
@@ -84,12 +92,14 @@ const ChangePasswordForm = ({ onChangePassword }) => {
         currentPassword: formData.currentPassword,
         newPassword: formData.newPassword,
       });
+      setSuccess("✓ Password changed successfully!");
       // Clear form on success
       setFormData({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
+      setTimeout(() => setSuccess(""), 3000);
     } catch (error) {
       console.error(error);
     } finally {
@@ -98,87 +108,156 @@ const ChangePasswordForm = ({ onChangePassword }) => {
   };
 
   return (
-    <form
-      className="profile-form card mt-4"
-      onSubmit={handleSubmit}
-    >
-      <div className="card-header bg-warning text-white">
-        <h5 className="mb-0">Change Password</h5>
+    <div className="profile-form">
+      <div className="form-card-header">
+        <h2>Change Password</h2>
       </div>
 
-      <div className="card-body">
-        <div className="mb-3">
-          <label className="form-label">
+      <form onSubmit={handleSubmit} className="change-password-form">
+        {success && (
+          <div className="profile-message success">
+            {success}
+          </div>
+        )}
+
+        <div className="profile-form-group">
+          <label htmlFor="currentPassword">
             Current Password
           </label>
-          <input
-            type="password"
-            name="currentPassword"
-            className={`form-control ${
-              errors.currentPassword ? "is-invalid" : ""
-            }`}
-            placeholder="Enter current password"
-            value={formData.currentPassword}
-            onChange={handleChange}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              type={showPasswords.current ? "text" : "password"}
+              id="currentPassword"
+              name="currentPassword"
+              placeholder="Enter your current password"
+              value={formData.currentPassword}
+              onChange={handleChange}
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setShowPasswords({
+                  ...showPasswords,
+                  current: !showPasswords.current,
+                })
+              }
+              style={{
+                position: "absolute",
+                right: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "14px",
+              }}
+            >
+              {showPasswords.current ? "Hide" : "Show"}
+            </button>
+          </div>
           {errors.currentPassword && (
-            <div className="invalid-feedback">
+            <span style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>
               {errors.currentPassword}
-            </div>
+            </span>
           )}
         </div>
 
-        <div className="mb-3">
-          <label className="form-label">
+        <div className="profile-form-group">
+          <label htmlFor="newPassword">
             New Password
           </label>
-          <input
-            type="password"
-            name="newPassword"
-            className={`form-control ${
-              errors.newPassword ? "is-invalid" : ""
-            }`}
-            placeholder="Enter new password (min 8 chars, 1 number, 1 uppercase)"
-            value={formData.newPassword}
-            onChange={handleChange}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              type={showPasswords.new ? "text" : "password"}
+              id="newPassword"
+              name="newPassword"
+              placeholder="Min 8 chars, 1 number, 1 uppercase"
+              value={formData.newPassword}
+              onChange={handleChange}
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setShowPasswords({
+                  ...showPasswords,
+                  new: !showPasswords.new,
+                })
+              }
+              style={{
+                position: "absolute",
+                right: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "14px",
+              }}
+            >
+              {showPasswords.new ? "Hide" : "Show"}
+            </button>
+          </div>
           {errors.newPassword && (
-            <div className="invalid-feedback">
+            <span style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>
               {errors.newPassword}
-            </div>
+            </span>
           )}
         </div>
 
-        <div className="mb-3">
-          <label className="form-label">
+        <div className="profile-form-group">
+          <label htmlFor="confirmPassword">
             Confirm Password
           </label>
-          <input
-            type="password"
-            name="confirmPassword"
-            className={`form-control ${
-              errors.confirmPassword ? "is-invalid" : ""
-            }`}
-            placeholder="Confirm new password"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              type={showPasswords.confirm ? "text" : "password"}
+              id="confirmPassword"
+              name="confirmPassword"
+              placeholder="Confirm new password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setShowPasswords({
+                  ...showPasswords,
+                  confirm: !showPasswords.confirm,
+                })
+              }
+              style={{
+                position: "absolute",
+                right: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "14px",
+              }}
+            >
+              {showPasswords.confirm ? "Hide" : "Show"}
+            </button>
+          </div>
           {errors.confirmPassword && (
-            <div className="invalid-feedback">
+            <span style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>
               {errors.confirmPassword}
-            </div>
+            </span>
           )}
         </div>
 
         <button
           type="submit"
-          className="btn btn-warning w-100"
+          className="form-btn form-btn-primary"
           disabled={loading}
         >
           {loading ? "Changing..." : "Change Password"}
         </button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 };
 

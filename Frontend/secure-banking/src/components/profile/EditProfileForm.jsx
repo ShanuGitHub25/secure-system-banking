@@ -9,6 +9,7 @@ const EditProfileForm = ({ user, onUpdate }) => {
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const validateForm = () => {
     const newErrors = {};
@@ -43,10 +44,12 @@ const EditProfileForm = ({ user, onUpdate }) => {
         [name]: undefined,
       });
     }
+    if (success) setSuccess("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSuccess("");
 
     const newErrors = validateForm();
     if (Object.keys(newErrors).length > 0) {
@@ -58,6 +61,8 @@ const EditProfileForm = ({ user, onUpdate }) => {
     try {
       setLoading(true);
       await onUpdate(formData);
+      setSuccess("✓ Profile updated successfully!");
+      setTimeout(() => setSuccess(""), 3000);
     } catch (error) {
       console.error(error);
     } finally {
@@ -66,62 +71,63 @@ const EditProfileForm = ({ user, onUpdate }) => {
   };
 
   return (
-    <form
-      className="profile-form card mt-4"
-      onSubmit={handleSubmit}
-    >
-      <div className="card-header bg-info text-white">
-        <h5 className="mb-0">Edit Profile</h5>
+    <div className="profile-form">
+      <div className="form-card-header">
+        <h2>Edit Profile</h2>
       </div>
 
-      <div className="card-body">
-        <div className="mb-3">
-          <label className="form-label">Name</label>
+      <form onSubmit={handleSubmit} className="edit-profile-form">
+        {success && (
+          <div className="profile-message success">
+            {success}
+          </div>
+        )}
+
+        <div className="profile-form-group">
+          <label htmlFor="name">Full Name</label>
           <input
             type="text"
+            id="name"
             name="name"
-            className={`form-control ${
-              errors.name ? "is-invalid" : ""
-            }`}
-            placeholder="Your name"
+            placeholder="Your full name"
             value={formData.name}
             onChange={handleChange}
+            disabled={loading}
           />
           {errors.name && (
-            <div className="invalid-feedback">
+            <span style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>
               {errors.name}
-            </div>
+            </span>
           )}
         </div>
 
-        <div className="mb-3">
-          <label className="form-label">Email</label>
+        <div className="profile-form-group">
+          <label htmlFor="email">Email Address</label>
           <input
             type="email"
+            id="email"
             name="email"
-            className={`form-control ${
-              errors.email ? "is-invalid" : ""
-            }`}
-            placeholder="Your email"
+            placeholder="Your email address"
             value={formData.email}
             onChange={handleChange}
+            disabled={loading}
           />
           {errors.email && (
-            <div className="invalid-feedback">
+            <span style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>
               {errors.email}
-            </div>
+            </span>
           )}
         </div>
 
         <button
           type="submit"
-          className="btn btn-info w-100"
+          className="form-btn form-btn-primary"
           disabled={loading}
         >
           {loading ? "Saving..." : "Save Changes"}
         </button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 };
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import adminService from "../../services/adminService";
-import "../../styles/dashboard.css";
+import "../../styles/admin.css";
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState({
@@ -20,14 +20,9 @@ const AdminDashboard = () => {
       setLoading(true);
       setError("");
 
-      // Get users count
-      const usersResponse = await adminService.getAllUsers(
-        1,
-        1
-      );
+      const usersResponse = await adminService.getAllUsers(1, 1);
       const totalUsers = usersResponse.totalUsers || 0;
 
-      // Get transactions
       const transactionsResponse =
         await adminService.getAllTransactions(1, 10);
       const totalTransactions =
@@ -53,167 +48,164 @@ const AdminDashboard = () => {
 
   if (loading) {
     return (
-      <div
-        className="d-flex justify-content-center align-items-center"
-        style={{ minHeight: "400px" }}
-      >
+      <div className="admin-loading">
+        <div className="spinner"></div>
         <p>Loading admin dashboard...</p>
       </div>
     );
   }
 
+  const getTransactionIcon = (type) => {
+    switch (type) {
+      case "deposit":
+        return "💰";
+      case "withdraw":
+        return "💸";
+      case "transfer":
+        return "🔄";
+      default:
+        return "📊";
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "success":
+        return "success";
+      case "pending":
+        return "warning";
+      case "failed":
+        return "danger";
+      default:
+        return "secondary";
+    }
+  };
+
   return (
-    <div className="container-fluid py-4">
+    <div className="admin-dashboard-container">
+      <div className="admin-dashboard-header">
+        <h1>🏦 JANTA BANK ADMINISTRATION</h1>
+        <p>System Operations & Monitoring</p>
+      </div>
 
       {error && (
-        <div className="alert alert-danger">{error}</div>
+        <div className="validation-message error">
+          {error}
+        </div>
       )}
 
       {/* Statistics Cards */}
-      <div className="row mb-4">
-        <div className="col-md-4">
-          <div className="card bg-primary text-white">
-            <div className="card-body">
-              <h5 className="card-title">Total Users</h5>
-              <h2 className="card-text">
-                {stats.totalUsers.toLocaleString()}
-              </h2>
-            </div>
+      <div className="admin-stats-grid">
+        <div className="admin-stat-card">
+          <div className="stat-icon">👥</div>
+          <div className="stat-content">
+            <p className="stat-label">Total Users</p>
+            <h2 className="stat-value">
+              {stats.totalUsers.toLocaleString()}
+            </h2>
           </div>
         </div>
 
-        <div className="col-md-4">
-          <div className="card bg-success text-white">
-            <div className="card-body">
-              <h5 className="card-title">
-                Total Transactions
-              </h5>
-              <h2 className="card-text">
-                {stats.totalTransactions.toLocaleString()}
-              </h2>
-            </div>
+        <div className="admin-stat-card">
+          <div className="stat-icon">📊</div>
+          <div className="stat-content">
+            <p className="stat-label">Total Transactions</p>
+            <h2 className="stat-value">
+              {stats.totalTransactions.toLocaleString()}
+            </h2>
           </div>
         </div>
 
-        <div className="col-md-4">
-          <div className="card bg-info text-white">
-            <div className="card-body">
-              <h5 className="card-title">System Status</h5>
-              <h2 className="card-text">
-                <span className="badge bg-light text-dark">
-                  Active
-                </span>
-              </h2>
-            </div>
+        <div className="admin-stat-card">
+          <div className="stat-icon">✅</div>
+          <div className="stat-content">
+            <p className="stat-label">System Status</p>
+            <p style={{ fontSize: "20px", fontWeight: "600", color: "var(--success)", margin: "0" }}>
+              Active
+            </p>
           </div>
         </div>
       </div>
 
       {/* Recent Transactions */}
-      <div className="card">
-        <div className="card-header bg-dark text-white">
-          <h5 className="mb-0">Recent Transactions</h5>
+      <div className="admin-section">
+        <div className="admin-section-header">
+          <h2>Recent Transactions</h2>
+          <p>Latest 10 transactions across the system</p>
         </div>
 
-        <div className="card-body">
-          {stats.recentTransactions.length === 0 ? (
-            <p className="text-muted">
-              No transactions found.
-            </p>
-          ) : (
-            <div className="table-responsive">
-              <table className="table table-hover table-sm">
-                <thead className="table-light">
-                  <tr>
-                    <th>Reference</th>
-                    <th>Type</th>
-                    <th>Amount</th>
-                    <th>Sender</th>
-                    <th>Receiver</th>
-                    <th>Status</th>
-                    <th>Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.recentTransactions.map(
-                    (transaction) => (
-                      <tr
-                        key={transaction._id}
+        {stats.recentTransactions.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--text-muted)" }}>
+            <p>No transactions found</p>
+          </div>
+        ) : (
+          <div className="admin-table-wrapper">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Reference</th>
+                  <th>Sender</th>
+                  <th>Receiver</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Date & Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.recentTransactions.map((transaction) => (
+                  <tr key={transaction._id}>
+                    <td>
+                      <span className="transaction-type-badge">
+                        {getTransactionIcon(transaction.transactionType)}{" "}
+                        {transaction.transactionType.charAt(0).toUpperCase() +
+                          transaction.transactionType.slice(1)}
+                      </span>
+                    </td>
+                    <td>
+                      <code style={{ fontSize: "11px" }}>
+                        {transaction.referenceNumber}
+                      </code>
+                    </td>
+                    <td>
+                      <small>{transaction.sender?.name || "System"}</small>
+                    </td>
+                    <td>
+                      <small>{transaction.receiver?.name || "System"}</small>
+                    </td>
+                    <td>
+                      <strong>
+                        ₹ {transaction.amount.toLocaleString()}
+                      </strong>
+                    </td>
+                    <td>
+                      <span
+                        className={`admin-status-badge ${getStatusColor(
+                          transaction.status
+                        )}`}
                       >
-                        <td>
-                          <small
-                            className="text-muted"
-                          >
-                            {
-                              transaction.referenceNumber
-                            }
-                          </small>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge bg-${
-                              transaction.transactionType ===
-                              "deposit"
-                                ? "success"
-                                : transaction.transactionType ===
-                                  "withdraw"
-                                ? "danger"
-                                : "info"
-                            }`}
-                          >
-                            {transaction.transactionType.toUpperCase()}
-                          </span>
-                        </td>
-                        <td>
-                          <strong>
-                            ₹{" "}
-                            {transaction.amount.toLocaleString()}
-                          </strong>
-                        </td>
-                        <td>
-                          <small>
-                            {transaction.sender?.name ||
-                              "System"}
-                          </small>
-                        </td>
-                        <td>
-                          <small>
-                            {transaction.receiver?.name ||
-                              "System"}
-                          </small>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge bg-${
-                              transaction.status ===
-                              "success"
-                                ? "success"
-                                : transaction.status ===
-                                  "pending"
-                                ? "warning"
-                                : "danger"
-                            }`}
-                          >
-                            {transaction.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td>
-                          <small>
-                            {new Date(
-                              transaction.createdAt
-                            ).toLocaleDateString()}
-                          </small>
-                        </td>
-                      </tr>
-                    )
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                        {transaction.status.toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <small>
+                        {new Date(
+                          transaction.createdAt
+                        ).toLocaleDateString("en-IN", {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-
     </div>
   );
 };

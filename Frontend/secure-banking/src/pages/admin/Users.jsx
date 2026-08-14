@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import adminService from "../../services/adminService";
+import "../../styles/admin.css";
 
 const Users = () => {
   const [users, setUsers] = useState([]);
@@ -9,9 +10,8 @@ const Users = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
-  const [freezingUserId, setFreezingUserId] = useState(
-    null
-  );
+  const [freezingUserId, setFreezingUserId] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState(null);
 
   useEffect(() => {
     loadUsers(1);
@@ -50,30 +50,38 @@ const Users = () => {
     }
   };
 
-  const handleFreeze = async (userId, isFrozen) => {
-    try {
-      setFreezingUserId(userId);
+  const handleFreezeClick = (user) => {
+    setConfirmDialog({
+      user,
+      action: user.isFrozen ? "unfreeze" : "freeze",
+    });
+  };
 
-      if (isFrozen) {
-        const response =
-          await adminService.unfreezeUser(userId);
+  const handleConfirmFreeze = async () => {
+    if (!confirmDialog) return;
+
+    const { user, action } = confirmDialog;
+
+    try {
+      setFreezingUserId(user._id);
+
+      if (action === "unfreeze") {
+        const response = await adminService.unfreezeUser(user._id);
         if (response.success) {
-          toast.success("User unfrozen successfully");
+          toast.success("✓ User unfrozen successfully");
           loadUsers(currentPage, search);
         }
       } else {
-        const response = await adminService.freezeUser(
-          userId
-        );
+        const response = await adminService.freezeUser(user._id);
         if (response.success) {
-          toast.success("User frozen successfully");
+          toast.success("✓ User frozen successfully");
           loadUsers(currentPage, search);
         }
       }
+      setConfirmDialog(null);
     } catch (err) {
       toast.error(
-        err.response?.data?.message ||
-          "Action failed"
+        err.response?.data?.message || "Action failed"
       );
     } finally {
       setFreezingUserId(null);
@@ -82,220 +90,238 @@ const Users = () => {
 
   if (loading && users.length === 0) {
     return (
-      <div
-        className="d-flex justify-content-center align-items-center"
-        style={{ minHeight: "400px" }}
-      >
+      <div className="admin-loading">
+        <div className="spinner"></div>
         <p>Loading users...</p>
       </div>
     );
   }
 
+  const getInitials = (name) => {
+    return name
+      .split(" ")
+      .map((n) => n[0].toUpperCase())
+      .join("");
+  };
+
   return (
-    <div className="container-fluid py-4">
-
-      <div className="card">
-
-        <div className="card-header bg-primary text-white">
-          <h5 className="mb-0">User Management</h5>
+    <div className="admin-users-container">
+      <div className="admin-users-header">
+        <h1>👥 User Management</h1>
+        <div style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
+          Total Users: <strong>{users.length}</strong>
         </div>
-
-        <div className="card-body">
-
-          {error && (
-            <div className="alert alert-danger">{error}</div>
-          )}
-
-          {/* Search Bar */}
-          <div className="mb-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Search by name, email, or account number..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-
-          {/* Users Table */}
-          {users.length === 0 ? (
-            <p className="text-muted text-center py-4">
-              No users found.
-            </p>
-          ) : (
-            <>
-              <div className="table-responsive">
-                <table className="table table-hover">
-                  <thead className="table-light">
-                    <tr>
-                      <th>Name</th>
-                      <th>Email</th>
-                      <th>Account Number</th>
-                      <th>Balance</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {users.map((user) => (
-                      <tr key={user._id}>
-                        <td>
-                          <strong>{user.name}</strong>
-                        </td>
-                        <td>
-                          <small>{user.email}</small>
-                        </td>
-                        <td>
-                          <small className="text-muted">
-                            {user.accountNumber}
-                          </small>
-                        </td>
-                        <td>
-                          <strong>
-                            ₹ {user.balance?.toLocaleString()}
-                          </strong>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge bg-${
-                              user.role === "admin"
-                                ? "warning"
-                                : "secondary"
-                            }`}
-                          >
-                            {user.role?.toUpperCase()}
-                          </span>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge bg-${
-                              user.isFrozen
-                                ? "danger"
-                                : "success"
-                            }`}
-                          >
-                            {user.isFrozen
-                              ? "FROZEN"
-                              : "ACTIVE"}
-                          </span>
-                        </td>
-                        <td>
-                          {user.role !== "admin" && (
-                            <button
-                              className={`btn btn-sm btn-${
-                                user.isFrozen
-                                  ? "info"
-                                  : "warning"
-                              }`}
-                              onClick={() =>
-                                handleFreeze(
-                                  user._id,
-                                  user.isFrozen
-                                )
-                              }
-                              disabled={
-                                freezingUserId ===
-                                user._id
-                              }
-                            >
-                              {freezingUserId ===
-                              user._id ? (
-                                "..."
-                              ) : user.isFrozen ? (
-                                "Unfreeze"
-                              ) : (
-                                "Freeze"
-                              )}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <nav
-                  aria-label="Page navigation"
-                  className="mt-4"
-                >
-                  <ul className="pagination justify-content-center">
-                    <li
-                      className={
-                        currentPage === 1
-                          ? "page-item disabled"
-                          : "page-item"
-                      }
-                    >
-                      <button
-                        className="page-link"
-                        onClick={() => {
-                          setCurrentPage(currentPage - 1);
-                          loadUsers(currentPage - 1, search);
-                        }}
-                        disabled={currentPage === 1}
-                      >
-                        Previous
-                      </button>
-                    </li>
-
-                    {Array.from(
-                      { length: totalPages },
-                      (_, i) => (
-                        <li
-                          key={i + 1}
-                          className={
-                            currentPage === i + 1
-                              ? "page-item active"
-                              : "page-item"
-                          }
-                        >
-                          <button
-                            className="page-link"
-                            onClick={() => {
-                              setCurrentPage(i + 1);
-                              loadUsers(i + 1, search);
-                            }}
-                          >
-                            {i + 1}
-                          </button>
-                        </li>
-                      )
-                    )}
-
-                    <li
-                      className={
-                        currentPage === totalPages
-                          ? "page-item disabled"
-                          : "page-item"
-                      }
-                    >
-                      <button
-                        className="page-link"
-                        onClick={() => {
-                          setCurrentPage(currentPage + 1);
-                          loadUsers(currentPage + 1, search);
-                        }}
-                        disabled={
-                          currentPage === totalPages
-                        }
-                      >
-                        Next
-                      </button>
-                    </li>
-                  </ul>
-                </nav>
-              )}
-            </>
-          )}
-
-        </div>
-
       </div>
 
+      {error && (
+        <div className="validation-message error">
+          {error}
+        </div>
+      )}
+
+      <div className="admin-filters">
+        <input
+          type="text"
+          placeholder="Search by name, email, or account number..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      {/* Desktop Table View */}
+      {users.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--text-secondary)" }}>
+          <p>No users found</p>
+        </div>
+      ) : (
+        <>
+          <div className="admin-users-table">
+            {users.map((user) => (
+              <div key={user._id} className="admin-user-row">
+                <div className="admin-user-avatar">
+                  {getInitials(user.name)}
+                </div>
+                <div className="admin-user-info">
+                  <p className="admin-user-name">{user.name}</p>
+                  <p className="admin-user-email">{user.email}</p>
+                </div>
+                <div style={{ minWidth: "150px", textAlign: "center" }}>
+                  <small style={{ color: "var(--text-secondary)" }}>Account</small>
+                  <br />
+                  <code style={{ fontSize: "12px" }}>{user.accountNumber}</code>
+                </div>
+                <div style={{ minWidth: "120px", textAlign: "center" }}>
+                  <small style={{ color: "var(--text-secondary)" }}>Balance</small>
+                  <br />
+                  <strong>₹ {user.balance?.toLocaleString()}</strong>
+                </div>
+                <div style={{ minWidth: "100px", textAlign: "center" }}>
+                  <span
+                    style={{
+                      display: "inline-block",
+                      padding: "4px 12px",
+                      borderRadius: "4px",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      backgroundColor:
+                        user.role === "admin"
+                          ? "rgba(245, 158, 11, 0.1)"
+                          : "rgba(107, 114, 128, 0.1)",
+                      color:
+                        user.role === "admin"
+                          ? "var(--warning)"
+                          : "var(--text-secondary)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {user.role?.toUpperCase()}
+                  </span>
+                </div>
+                <div style={{ minWidth: "100px", textAlign: "center" }}>
+                  <span
+                    style={{
+                      display: "inline-block",
+                      padding: "4px 12px",
+                      borderRadius: "4px",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      backgroundColor: user.isFrozen
+                        ? "rgba(239, 68, 68, 0.1)"
+                        : "rgba(16, 185, 129, 0.1)",
+                      color: user.isFrozen
+                        ? "var(--danger)"
+                        : "var(--success)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {user.isFrozen ? "FROZEN" : "ACTIVE"}
+                  </span>
+                </div>
+                <div className="admin-user-actions">
+                  {user.role !== "admin" && (
+                    <button
+                      className={user.isFrozen ? "btn-unfreeze" : "btn-freeze"}
+                      onClick={() => handleFreezeClick(user)}
+                      disabled={freezingUserId === user._id}
+                    >
+                      {freezingUserId === user._id
+                        ? "..."
+                        : user.isFrozen
+                        ? "🔓 Unfreeze"
+                        : "🔒 Freeze"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: "8px",
+                marginTop: "24px",
+              }}
+            >
+              <button
+                onClick={() => {
+                  setCurrentPage(currentPage - 1);
+                  loadUsers(currentPage - 1, search);
+                }}
+                disabled={currentPage === 1}
+                style={{
+                  padding: "8px 12px",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "4px",
+                  backgroundColor: currentPage === 1 ? "var(--bg-light)" : "white",
+                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                  opacity: currentPage === 1 ? 0.5 : 1,
+                }}
+              >
+                ← Previous
+              </button>
+              <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => {
+                      setCurrentPage(i + 1);
+                      loadUsers(i + 1, search);
+                    }}
+                    style={{
+                      padding: "6px 12px",
+                      border: "1px solid var(--border-color)",
+                      borderRadius: "4px",
+                      backgroundColor:
+                        currentPage === i + 1
+                          ? "var(--primary-main)"
+                          : "white",
+                      color: currentPage === i + 1 ? "white" : "var(--text-primary)",
+                      cursor: "pointer",
+                      fontWeight:
+                        currentPage === i + 1 ? "600" : "400",
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => {
+                  setCurrentPage(currentPage + 1);
+                  loadUsers(currentPage + 1, search);
+                }}
+                disabled={currentPage === totalPages}
+                style={{
+                  padding: "8px 12px",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "4px",
+                  backgroundColor: currentPage === totalPages ? "var(--bg-light)" : "white",
+                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  opacity: currentPage === totalPages ? 0.5 : 1,
+                }}
+              >
+                Next →
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Confirmation Dialog */}
+      {confirmDialog && (
+        <div className="admin-confirmation-overlay" onClick={() => setConfirmDialog(null)}>
+          <div className="admin-confirmation-dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              {confirmDialog.action === "freeze" ? "🔒 Freeze User?" : "🔓 Unfreeze User?"}
+            </h3>
+            <p>
+              {confirmDialog.action === "freeze"
+                ? `Are you sure you want to freeze ${confirmDialog.user.name}? They will not be able to access their account.`
+                : `Are you sure you want to unfreeze ${confirmDialog.user.name}? They will regain access to their account.`}
+            </p>
+            <div className="admin-confirmation-actions">
+              <button
+                className="btn-cancel"
+                onClick={() => setConfirmDialog(null)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-confirm"
+                onClick={handleConfirmFreeze}
+              >
+                {confirmDialog.action === "freeze" ? "Freeze" : "Unfreeze"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

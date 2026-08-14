@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import transactionService from "../../services/transactionService";
 import useAuth from "../../hooks/useAuth";
+import "../../styles/transactions.css";
 
 const Transfer = () => {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ const Transfer = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+  const [showSummary, setShowSummary] = useState(true);
 
   const validateForm = () => {
     if (!formData.accountNumber.trim()) {
@@ -28,6 +30,11 @@ const Transfer = () => {
       return false;
     }
 
+    if (Number(formData.amount) > user?.balance) {
+      setError("Insufficient balance for this transfer.");
+      return false;
+    }
+
     if (formData.accountNumber === user?.accountNumber) {
       setError("You cannot transfer money to your own account.");
       return false;
@@ -37,10 +44,12 @@ const Transfer = () => {
   };
 
   const handleChange = (e) => {
+    const { name, value } = e.target;
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [name]: value,
     });
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
@@ -61,9 +70,7 @@ const Transfer = () => {
       });
 
       await refreshProfile();
-      setSuccess(
-        response.message || "Transfer successful!"
-      );
+      setSuccess(response.message || "✓ Transfer successful!");
 
       setFormData({
         accountNumber: "",
@@ -72,112 +79,122 @@ const Transfer = () => {
       });
 
       setTimeout(() => {
-        navigate("/transactions");
+        navigate("/dashboard");
       }, 1500);
-
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Transfer failed."
-      );
+      setError(err.response?.data?.message || "Transfer failed. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  const hasFormData = formData.accountNumber && formData.amount;
+
   return (
-    <div className="container py-4">
-
-      <div
-        className="card shadow mx-auto"
-        style={{ maxWidth: "500px" }}
-      >
-
-        <div className="card-header bg-info text-white">
-          <h3 className="mb-0">Transfer Money</h3>
+    <div className="transaction-page-container">
+      <div className="transaction-card-wrapper transfer-card">
+        <div className="transaction-card-header">
+          <h2>Transfer Money</h2>
         </div>
 
-        <div className="card-body">
-
+        <div className="transaction-card-body">
           {success && (
-            <div className="alert alert-success">
+            <div className="validation-message success">
               {success}
             </div>
           )}
 
           {error && (
-            <div className="alert alert-danger">
+            <div className="validation-message error">
               {error}
             </div>
           )}
 
+          <div className="balance-display">
+            <p className="balance-label">Available Balance</p>
+            <p className="balance-amount">₹ {user?.balance?.toLocaleString() || "0"}</p>
+          </div>
+
           <form onSubmit={handleSubmit}>
-
-            <div className="mb-3">
-              <label className="form-label">
-                Receiver Account Number
-              </label>
-
+            <div className="transaction-form-group">
+              <label htmlFor="accountNumber">Receiver Account Number</label>
               <input
                 type="text"
-                className="form-control"
-                placeholder="Enter receiver's account number"
+                id="accountNumber"
+                placeholder="Enter recipient's account number"
                 name="accountNumber"
                 value={formData.accountNumber}
                 onChange={handleChange}
-                required
+                disabled={loading}
+                autoComplete="off"
               />
             </div>
 
-            <div className="mb-3">
-              <label className="form-label">
-                Amount
-              </label>
-
-              <input
-                type="number"
-                className="form-control"
-                placeholder="Enter amount"
-                name="amount"
-                value={formData.amount}
-                onChange={handleChange}
-                min="1"
-                step="0.01"
-                required
-              />
+            <div className="transaction-form-group">
+              <label htmlFor="amount">Transfer Amount</label>
+              <div className="amount-input-wrapper">
+                <span className="amount-currency-prefix">₹</span>
+                <input
+                  type="number"
+                  id="amount"
+                  placeholder="Enter amount"
+                  name="amount"
+                  value={formData.amount}
+                  onChange={handleChange}
+                  min="1"
+                  step="1"
+                  disabled={loading}
+                  autoComplete="off"
+                />
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label className="form-label">
-                Description (Optional)
-              </label>
-
+            <div className="transaction-form-group">
+              <label htmlFor="description">Description (Optional)</label>
               <textarea
-                className="form-control"
-                placeholder="Enter transfer description"
+                id="description"
+                placeholder="Add a note for this transfer"
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                rows="2"
+                disabled={loading}
               />
             </div>
 
+            {hasFormData && showSummary && (
+              <div className="transfer-summary">
+                <h3>Transfer Summary</h3>
+                <div className="summary-row">
+                  <span className="summary-label">Receiver Account</span>
+                  <span className="summary-value">{formData.accountNumber}</span>
+                </div>
+                <div className="summary-row">
+                  <span className="summary-label">Amount</span>
+                  <span className="summary-value">₹ {Number(formData.amount).toLocaleString()}</span>
+                </div>
+                <div className="summary-row">
+                  <span className="summary-label">New Balance</span>
+                  <span className="summary-value">
+                    ₹ {(user?.balance - Number(formData.amount || 0)).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="btn btn-info w-100"
+              className="transaction-button transaction-button-primary"
               disabled={loading}
             >
-              {loading
-                ? "Processing..."
-                : "Transfer Money"}
+              {loading ? "Processing..." : "Confirm Transfer"}
             </button>
-
           </form>
-
         </div>
 
+        <div className="transaction-card-footer">
+          Transfers are processed securely and appear instantly
+        </div>
       </div>
-
     </div>
   );
 };
